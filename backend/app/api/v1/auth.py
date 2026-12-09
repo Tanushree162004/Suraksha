@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -6,7 +7,8 @@ from app.api.deps import get_current_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database.session import get_db
 from app.models.user import User
-from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest, UserRead
+from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest, UserRead, UserRole
+from app.services.demo_seed import ensure_demo_accounts
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -70,3 +72,19 @@ def login_user(
 def read_auth_me(current_user: User = Depends(get_current_user)) -> UserRead:
     """Return the authenticated user's profile."""
     return UserRead.model_validate(current_user)
+
+
+class DemoLoginRequest(BaseModel):
+    role: UserRole = "parent"
+
+
+@router.post("/demo-login", response_model=AuthResponse)
+def demo_login(
+    payload: DemoLoginRequest,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    """Sign into a synthetic, non-personal demo Parent or Caregiver account."""
+    parent, caregiver = ensure_demo_accounts(db)
+    target = caregiver if payload.role == "caregiver" else parent
+    token = create_access_token(subject=target.id, role=target.role)
+    return AuthResponse(access_token=token, user=UserRead.model_validate(target))

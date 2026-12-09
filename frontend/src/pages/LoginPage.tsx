@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/common/States";
 import { useAuth } from "@/context/AuthContext";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -29,8 +29,21 @@ export function LoginPage() {
     }
   };
 
+  const handleDemo = async (role: "parent" | "caregiver") => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const user = await demoLogin(role);
+      navigate(user.role === "caregiver" ? "/caregiver/dashboard" : "/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Demo sign in failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
+    <div className="mx-auto max-w-md px-4 py-12 space-y-5">
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl">Welcome back</CardTitle>
@@ -75,6 +88,31 @@ export function LoginPage() {
               Create an account
             </Link>
           </p>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-secondary/35">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Instant Evaluation Accounts (Synthetic Data)</CardTitle>
+          <CardDescription>Try the live application immediately as a linked Parent or Caregiver.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={submitting}
+            onClick={() => void handleDemo("parent")}
+          >
+            Try Parent Demo
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => void handleDemo("caregiver")}
+          >
+            Try Caregiver Demo
+          </Button>
         </CardContent>
       </Card>
     </div>

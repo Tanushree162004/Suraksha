@@ -16,6 +16,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<User>;
+  demoLogin: (role: UserRole) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -60,6 +61,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data.user;
   }, []);
 
+  const demoLogin = useCallback(async (role: UserRole): Promise<User> => {
+    const data = await apiFetch<AuthResponse>("/auth/demo-login", {
+      method: "POST",
+      auth: false,
+      body: JSON.stringify({ role }),
+    });
+    setAuthToken(data.access_token);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const register = useCallback(async (payload: RegisterPayload): Promise<User> => {
     const data = await apiFetch<AuthResponse>("/auth/register", {
       method: "POST",
@@ -83,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isAuthenticated: Boolean(user),
         login,
+        demoLogin,
         register,
         logout,
         refreshUser,
