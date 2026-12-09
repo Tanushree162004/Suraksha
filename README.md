@@ -166,6 +166,15 @@ AI coding assistance (Antigravity) was used to scaffold components, draft tests,
 
 ## Deployment & Demo Materials
 
+- **Live Frontend (Render Static Site)**: https://suraksha-ahzj.onrender.com
+- **Live Backend API & Swagger Docs (Render Web Service)**: https://suraksha-backend-xtv8.onrender.com (`/health`, `/docs`)
 - **Deployment Guide**: [`docs/deployment-guide.md`](docs/deployment-guide.md)
 - **Demo Video Script & Checklist**: [`docs/demo-video-script.md`](docs/demo-video-script.md)
-- **Live URLs**: *(Pending Render deployment in Milestone 9)*
+
+### Screenshots
+
+**Suraksha AI Companion (Live Render Deployment — Streaming, Generative UI & Agent Trace)**
+![Suraksha AI Companion](docs/screenshots/ai-companion-live.png)
+
+**Caregiver Oversight Hub (Linked Parents, Adherence Chart & HITL Approvals)**
+![Caregiver Oversight Hub](docs/screenshots/caregiver-hub.png)
