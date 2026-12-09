@@ -1,94 +1,195 @@
-# Suraksha — Agentic AI Companion for Ageing Parents
+<div align="center">
 
-**Suraksha** (*"Protection / Care"*) is a full-stack agentic AI companion designed to help ageing parents manage daily routines, confirmed medications, wellness check-ins, caregiver communication, and safety alerts—while giving authorized family caregivers calm visibility, Human-in-the-Loop oversight, and deterministic safety escalation.
+# 🛡️ Suraksha — Agentic AI Companion for Ageing Parents
 
-> Built for the **Nebula9.ai Full Stack GenAI Intern Build Assignment (Dec 2026)**.
+**Calm daily companionship, verified medication tracking, bilingual voice assistance, and deterministic caregiver safety — powered by LangGraph, FastAPI, Model Context Protocol (MCP), and Neon PostgreSQL.**
 
----
+<p>
+  <a href="https://suraksha-ahzj.onrender.com">
+    <img src="https://img.shields.io/badge/Live_App-suraksha--ahzj.onrender.com-0F766E?style=for-the-badge&logo=render&logoColor=white" alt="Live App" />
+  </a>
+  <a href="https://suraksha-backend-xtv8.onrender.com/docs">
+    <img src="https://img.shields.io/badge/API_Docs-Swagger_OpenAPI-059669?style=for-the-badge&logo=fastapi&logoColor=white" alt="API Docs" />
+  </a>
+  <a href="https://suraksha-backend-xtv8.onrender.com/health">
+    <img src="https://img.shields.io/badge/Status-Live_&_Healthy-16A34A?style=for-the-badge" alt="Backend Status" />
+  </a>
+</p>
 
-## Problem Statement
+<p>
+  <img src="https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 18" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Python_3.13-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.13" />
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white" alt="LangGraph" />
+  <img src="https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white" alt="OpenAI" />
+  <img src="https://img.shields.io/badge/MCP_SDK-111827?style=for-the-badge&logo=modelcontextprotocol&logoColor=white" alt="MCP SDK" />
+  <img src="https://img.shields.io/badge/Neon_PostgreSQL-00E599?style=for-the-badge&logo=postgresql&logoColor=000000" alt="Neon PostgreSQL" />
+  <img src="https://img.shields.io/badge/Langfuse-7C3AED?style=for-the-badge" alt="Langfuse" />
+</p>
 
-Ageing parents living independently often struggle with fragmented reminder apps, complex interfaces, and delayed caregiver communication during moments of distress. A basic single-prompt chatbot cannot safely manage these workflows because casual conversation, medication confirmation, schedule modifications, and emergency escalations carry very different safety and authorization requirements.
+[Live Application](https://suraksha-ahzj.onrender.com) · [Swagger API Docs](https://suraksha-backend-xtv8.onrender.com/docs) · [Architecture](docs/architecture.md) · [Database Schema](docs/database-schema.md)
 
-**Suraksha solves this** using a **LangGraph Supervisor + 6 specialized agents**, a **standalone Python MCP server**, **SSE streaming with mid-stream stop & live agent transparency**, **Human-in-the-Loop (HITL) approval gates**, and **deterministic backend safety escalation** backed by **Neon PostgreSQL**.
-
----
-
-## Core Features
-
-- **Role-Based JWT Auth & Caregiver Linking**: Separate `Parent` and `Caregiver` experiences with bcrypt password hashing, JWT authentication, invite-code linking (`caregiver_links`), and server-side ownership checks (`resolve_authorized_parent_id`).
-- **Accessible Elder-Friendly UI (14 Screens)**: Warm healthcare-inspired palette, Large Text Mode (`A+`), bilingual English & Hindi support, loading skeletons, empty states, and retryable errors.
-- **LangGraph Multi-Agent Companion**:
-  - **Guardrail Node**: Prompt-injection screening, length limits, and explicit step limit (`AGENT_MAX_STEPS=8`).
-  - **Supervisor Node**: Pydantic structured routing (`SupervisorDecision`) across 6 specialized agents—**Companion**, **Routine**, **Medication**, **Safety**, **Caregiver**, and **Daily Summary**—with deterministic SOS keyword bypass so emergencies never depend solely on an LLM.
-  - **Streaming & Transparency**: Real-time SSE streaming (`/api/v1/agent/chat/stream`) with **Stop Generation** (`AbortController`), live **Agent Execution Trace**, **Generative UI** cards, persistent conversation threads, and **HITL Approval Cards**.
-- **Standalone Python MCP Server (`backend/app/mcp/server.py`)**: Built with the official Python MCP SDK (`mcp 2.x` `MCPServer`), exposing 8 JWT-authorized, Pydantic-validated tools (`create_reminder`, `list_reminders`, `update_reminder`, `complete_routine`, `record_check_in`, `create_safety_alert`, `get_daily_summary`, `notify_caregiver`).
-- **Bilingual Voice Assistant**: Browser Web Speech API voice input & speech synthesis (`en-IN` / `hi-IN`) with quick-phrase chips, replay/stop audio controls, and full text-input fallback.
-- **Safety & Medication Integrity**:
-  - Strictly distinguishes scheduled medication *reminders* (`reminded`) from explicit user-*confirmed* intake (`confirmed_taken`).
-  - Deterministic backend escalation levels (`1`–`3`) and honest reporting when external SMS/SMTP channels are not configured.
-- **Observability**: Execution latency, token counts, and step traces persisted to PostgreSQL (`agent_traces`) and forwarded to **Langfuse** when enabled.
-
----
-
-## Technology Stack
-
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Radix UI primitives, React Router, TanStack Query, Framer Motion, Recharts, Lucide React, Vitest
-- **Backend**: Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PyJWT, bcrypt, slowapi
-- **Agentic AI & MCP**: LangGraph, LangChain, OpenAI (`gpt-4o-mini`), Official Python MCP SDK (`mcp`), Langfuse
-- **Database & Hosting**: Neon PostgreSQL, Render (Static Site + Web Service)
+</div>
 
 ---
 
-## Folder Structure
+## 🌟 Overview
+
+**Suraksha** (*"Protection / Care"*) bridges the daily care gap between ageing parents living independently and the family caregivers who support them. Rather than a generic chatbot, Suraksha orchestrates **six specialized AI agents** with strict guardrails, **Human-in-the-Loop (HITL)** approval gates, a **standalone Python MCP server**, and **deterministic backend safety escalation** backed by **Neon PostgreSQL**.
+
+### Two Purpose-Built Experiences
+- **👵 For Ageing Parents**: Large tap targets, optional `A+` Large Text Mode, bilingual **English & Hindi** voice/text companion, daily routine checklists, explicit medication intake confirmations, and a two-tap SOS alert trigger.
+- **🤝 For Authorized Caregivers**: Invite-code parent linking, live adherence charts, safety alert acknowledgment/resolution, and an approval queue for consequential AI-proposed schedule changes.
+
+---
+
+## 📸 Live Application & AI Features Showcase
+
+### 1. Parent Dashboard — Calm Daily Overview
+> Personalized welcome, daily routine progress, confirmed vs. scheduled medications, wellness check-in status, linked caregivers, and narrative summary.
+
+![Parent Dashboard](docs/screenshots/parent-dashboard.png)
+
+---
+
+### 2. AI Companion — SSE Streaming, Generative UI & Live Agent Trace
+> Real-time token streaming with mid-stream **Stop Generation**, inline **Generative UI** cards (`Medication Schedule`, `Routine`, `Summary`, `Alert`), **HITL Approval Cards**, persistent conversation threads, and transparent step-by-step **Agent Execution Trace**.
+
+![Suraksha AI Companion](docs/screenshots/ai-companion-live.png)
+
+---
+
+### 3. Bilingual Voice Companion (English & Hindi)
+> Hands-free browser speech recognition (`en-IN` / `hi-IN`) and text-to-speech playback with Replay/Stop controls, quick sample phrases, Generative UI summary cards, and full text-input fallback.
+
+![Voice Companion](docs/screenshots/voice-companion.png)
+
+---
+
+### 4. Medication Schedule & Confirmed Completion Audit Log
+> Strictly distinguishes scheduled reminders (`reminded`) from explicit user-confirmed completions (`confirmed_taken`) so caregivers always see verified adherence.
+
+![Medication Schedule](docs/screenshots/medications-schedule.png)
+
+---
+
+### 5. Safety & Deterministic SOS Escalation
+> Non-clinical care notice, emergency contact display, two-tap SOS trigger, deterministic escalation levels (`1`–`3`), and honest external channel reporting.
+
+![Safety and SOS](docs/screenshots/safety-sos.png)
+
+---
+
+### 6. Caregiver Oversight Hub — Adherence Analytics & HITL Approvals
+> Real-time linked parent status, Recharts daily adherence chart, pending Human-in-the-Loop approval controls, and safety alert triage.
+
+![Caregiver Oversight Hub](docs/screenshots/caregiver-hub.png)
+
+---
+
+## 🧠 Agentic AI & MCP Architecture
+
+```mermaid
+flowchart LR
+    UI["React + TypeScript SPA<br/>Parent & Caregiver Views"] -->|JWT + REST + SSE Stream| API["FastAPI Backend<br/>RBAC & Deterministic Safety"]
+    API --> G["Guardrail Node<br/>Injection Screening & Step Limit"]
+    G --> SUP["LangGraph Supervisor<br/>Structured Routing + SOS Bypass"]
+    SUP --> A1["Companion Agent"]
+    SUP --> A2["Routine Agent"]
+    SUP --> A3["Medication Agent"]
+    SUP --> A4["Safety Agent"]
+    SUP --> A5["Caregiver Agent"]
+    SUP --> A6["Daily Summary Agent"]
+    API <--> MCP["Standalone Python MCP Server<br/>8 JWT-Authorized Tools"]
+    API --> DB[("Neon PostgreSQL<br/>12 Normalized Tables")]
+    SUP --> OAI["OpenAI API"]
+    API --> LF["Langfuse + agent_traces"]
+```
+
+### Specialized LangGraph Agents
+
+| Agent Node | Responsibility | Guardrails & HITL Policy |
+| :--- | :--- | :--- |
+| **Companion Agent** | Empathetic EN/HI conversation, wellness mood capture, cross-session memory | Prompt-injection screening & non-clinical reply sanitization |
+| **Routine Agent** | List, create, and complete daily routines with Generative UI cards | Proposes **HITL approval** before deactivating/deleting any routine |
+| **Medication Agent** | List medication schedules & record explicit user-confirmed intake | Separates reminders from `confirmed_taken`; **HITL approval** on schedule edits |
+| **Safety Agent** | Records high/critical alerts & surfaces emergency guidance | Deterministic keyword bypass routes directly without relying solely on LLM |
+| **Caregiver Agent** | Prepares parent activity updates & caregiver communication | **HITL approval** gate before dispatching chat-initiated caregiver updates |
+| **Daily Summary Agent** | Aggregates routines, confirmed meds, check-ins & alerts | Deterministic database metrics (zero fabricated counts) |
+
+### Standalone MCP Server Tools (`backend/app/mcp/server.py`)
+Built with the official **Python MCP SDK** (`mcp 2.x` `MCPServer`, supporting `stdio`, `sse`, and `streamable-http` transports). Every tool validates a **JWT `auth_token`** and enforces `caregiver_links` ownership:
+
+`create_reminder` · `list_reminders` · `update_reminder` · `complete_routine` · `record_check_in` · `create_safety_alert` · `get_daily_summary` · `notify_caregiver`
+
+---
+
+## 🛠️ Full Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Radix UI, React Router, TanStack Query, Framer Motion, Recharts, Lucide React, Vitest |
+| **Backend** | Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PyJWT, bcrypt, slowapi |
+| **Agentic AI & MCP** | LangGraph, LangChain, OpenAI (`gpt-4o-mini`), Official Python MCP SDK (`mcp`), Langfuse |
+| **Database & Cloud** | Neon Serverless PostgreSQL (12 normalized tables), Render (Static Site + Web Service) |
+
+---
+
+## 📂 Project Structure
 
 ```text
 Suraksha/
 ├── frontend/
 │   └── src/
-│       ├── components/   # Reusable accessible UI + Generative UI cards
+│       ├── components/   # Accessible UI system + GenerativeCardView
 │       ├── context/      # AuthContext + PreferencesContext (A+, EN/HI, voice)
 │       ├── layouts/      # PublicLayout, AppLayout, ProtectedRoute
-│       ├── pages/        # All 14 parent, caregiver, companion, and safety screens
-│       ├── services/     # Typed REST API client
-│       └── types/        # TypeScript domain contracts
+│       ├── pages/        # 14 role-aware screens (Parent, Caregiver, AI, Safety)
+│       ├── services/     # Typed REST + SSE client
+│       └── types/        # TypeScript domain models
 ├── backend/
 │   ├── app/
-│   │   ├── agents/       # Guardrails, state, specialist nodes, LangGraph workflow, tools
+│   │   ├── agents/       # Guardrails, state, 6 specialist nodes, LangGraph workflow, tools
 │   │   ├── api/v1/       # REST + SSE endpoints & JWT/RBAC dependencies
 │   │   ├── core/         # Settings, bcrypt/JWT security, Langfuse observability
 │   │   ├── database/     # SQLAlchemy engine & Base
-│   │   ├── mcp/          # Standalone Python MCP server (`MCPServer`)
+│   │   ├── mcp/          # Standalone Python MCP server
 │   │   ├── models/       # 12 normalized SQLAlchemy tables
-│   │   ├── schemas/      # Pydantic request/response contracts
-│   │   └── services/     # Deterministic safety, summary, HITL execution, demo seed
-│   ├── migrations/       # Alembic migrations (`0001_initial_schema.py`)
-│   └── tests/            # Pytest unit, integration, migration, MCP, and eval tests
-├── docs/                 # Architecture, DB schema, agent workflow, API, deploy, demo script
-├── render.yaml           # Render deployment blueprint
-└── README.md
+│   │   ├── schemas/      # Pydantic validation contracts
+│   │   └── services/     # Deterministic safety escalation, summaries, HITL, demo seed
+│   ├── migrations/       # Alembic migrations (0001_initial_schema.py)
+│   └── tests/            # Pytest suite (auth, RBAC, core care, LangGraph, MCP, evals)
+├── docs/                 # Architecture, DB schema, API docs, deployment guide, screenshots
+└── render.yaml           # Render Infrastructure-as-Code blueprint
 ```
 
 ---
 
-## Local Setup & Environment Variables
+## 🚀 Local Setup & Running
 
-### Required Environment Variables
-Create private local `.env` files (excluded via `.gitignore`; never commit secrets):
+### 1. Environment Variables
+Create private local `.env` files (excluded via `.gitignore`):
 
-**`backend/.env`**:
-- `DATABASE_URL` — Neon PostgreSQL URL (`postgresql+psycopg://...?sslmode=require`)
-- `JWT_SECRET_KEY` — Strong random 32+ character secret
-- `OPENAI_API_KEY` — OpenAI secret key (`OPENAI_MODEL=gpt-4o-mini`)
-- `CORS_ORIGINS` — Allowed frontend URLs (e.g. `http://localhost:5173`)
-- `LANGFUSE_ENABLED` — `false` (or `true` with `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`)
+**`backend/.env`**
+```ini
+DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST/DATABASE?sslmode=require
+JWT_SECRET_KEY=your-strong-random-32-plus-char-secret
+OPENAI_API_KEY=sk-your-openai-key
+OPENAI_MODEL=gpt-4o-mini
+CORS_ORIGINS=http://localhost:5173
+LANGFUSE_ENABLED=false
+```
 
-**`frontend/.env`**:
-- `VITE_API_BASE_URL` — Backend API base URL (e.g. `http://localhost:8000/api/v1`)
+**`frontend/.env`**
+```ini
+VITE_API_BASE_URL=http://localhost:8000/api/v1
+```
 
-### Run Locally
+### 2. Start Backend & Standalone MCP Server
 ```bash
-# 1. Backend
 cd backend
 python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
@@ -96,10 +197,12 @@ pip install -r requirements.txt
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 
-# 2. Standalone MCP Server (optional separate terminal)
+# Optional: run standalone MCP server
 python -m app.mcp.server --transport stdio
+```
 
-# 3. Frontend
+### 3. Start Frontend
+```bash
 cd frontend
 npm install
 npm run dev
@@ -107,15 +210,15 @@ npm run dev
 
 ---
 
-## Testing
+## ✅ Testing
 
 ```bash
-# Backend lint + tests (unit, auth, RBAC, core care, LangGraph, MCP, evals)
+# Backend lint & test suite (19 tests: auth, RBAC, migrations, care, LangGraph, MCP, evals)
 cd backend
 ruff check .
 pytest -v
 
-# Frontend type-check, build, and component tests
+# Frontend type-check, production build & component tests
 cd frontend
 npm run build
 npm test
@@ -123,58 +226,21 @@ npm test
 
 ---
 
-## Key Technical Decisions, Alternatives & Trade-Offs
+## 🔒 Security & Safety Principles
 
-1. **Multi-Agent Supervisor vs. Single Monolithic Agent**:
-   - *Decision*: LangGraph `StateGraph` supervisor routing across 6 scoped specialists.
-   - *Trade-off*: Slightly more boilerplate than one prompt with all tools, but prevents casual chat from accidentally invoking destructive tools and enforces distinct HITL approval policies per domain.
-2. **Deterministic Backend Safety Escalation vs. LLM-Only Alerting**:
-   - *Decision*: Emergency keywords and SOS endpoints bypass LLM decision uncertainty and invoke `trigger_safety_alert` directly in Python.
-   - *Trade-off*: Keyword matching is intentionally conservative, ensuring safety alerts never fail due to LLM latency or formatting errors.
-3. **Standalone JWT-Authorized MCP Server (`mcp 2.x` `MCPServer`)**:
-   - *Decision*: Every MCP tool validates a JWT `auth_token` and resolves ownership via `caregiver_links` instead of trusting client-supplied `user_id`s.
-4. **SSE Streaming over `fetch` vs. WebSockets**:
-   - *Decision*: `POST /api/v1/agent/chat/stream` using Server-Sent Events over `fetch` with `AbortController`.
-   - *Trade-off*: Unidirectional streaming per turn, which keeps JWT header auth, Render proxy compatibility, and mid-stream Stop Generation simple and reliable.
+- **Zero Client-Trusted IDs**: User identity and parent access are always resolved server-side from validated JWTs and active `caregiver_links`.
+- **Deterministic Safety Escalation**: SOS triggers and unwell check-ins execute deterministic backend escalation rules regardless of LLM output.
+- **Human-in-the-Loop (HITL)**: Destructive or consequential AI-proposed actions require explicit confirmation via `approvals`.
+- **Non-Clinical Transparency**: Suraksha assists with daily routines and reminders; it does not provide medical diagnosis, clinically validated fall detection, or guaranteed 24/7 emergency monitoring.
 
 ---
 
-## Known Limitations
+## 🌐 Live Links & Documentation
 
-- **External SMS / Email Dispatch**: Alerts are recorded deterministically in PostgreSQL and surfaced immediately in-app; external SMS/SMTP gateways are disabled by default until provider credentials are supplied.
-- **Voice Browser Support**: Speech-to-text uses the browser Web Speech API (`SpeechRecognition`), which works best in Chromium-based browsers; other browsers automatically fall back to text input and quick-phrase buttons.
-- **Render Free Tier Cold Starts**: Free Render web services sleep after 15 minutes of inactivity and may take 30–60 seconds to wake on the first request.
-- **Non-Clinical Scope**: Suraksha is a daily companion and reminder tool—it does not perform medical diagnosis, clinically validated fall detection, or guaranteed 24/7 emergency monitoring.
-
----
-
-## How AI Tools Were Used & Examples of AI-Generated Code Fixed
-
-AI coding assistance (Antigravity) was used to scaffold components, draft tests, and accelerate boilerplate, with all architecture, safety rules, and verification driven step-by-step:
-
-1. **Fixing `mcp 2.x` SDK Breaking API Changes**:
-   - *Issue*: Initial MCP server scaffolding assumed the v1 `from mcp.server.fastmcp import FastMCP` import and `t.inputSchema` / tuple return shape. Running against the installed `mcp 2.3.0` package threw `ModuleNotFoundError` and `AttributeError` (`Tool` has `input_schema`, not `inputSchema`, and `call_tool` returns a `CallToolResult` object with `.structured_content`).
-   - *Fix*: Inspected the installed `mcp.server.mcpserver.MCPServer` module directly, migrated [`backend/app/mcp/server.py`](backend/app/mcp/server.py) and [`backend/app/api/v1/mcp_info.py`](backend/app/api/v1/mcp_info.py) to `mcp 2.x`, and updated [`backend/tests/test_mcp.py`](backend/tests/test_mcp.py) to verify all 8 tools end-to-end.
-2. **Fixing Pydantic `EmailStr` Rejecting `.local` Demo Accounts**:
-   - *Issue*: Initial synthetic demo seed accounts used `@suraksha.local`, which passed model creation but failed `UserRead` Pydantic validation (`email-validator` rejects `.local` as a reserved TLD), caught by `test_demo_login_creates_linked_synthetic_accounts`.
-   - *Fix*: Switched synthetic demo emails in [`backend/app/services/demo_seed.py`](backend/app/services/demo_seed.py) to RFC-reserved `@example.com` addresses.
-3. **Isolating TypeScript Type Resolution on Windows**:
-   - *Issue*: `tsc -b` initially failed by walking up to an ancestor `node_modules` directory outside the workspace.
-   - *Fix*: Scoped `typeRoots` to `["./node_modules/@types"]`, added `src/vite-env.d.ts`, and installed `@types/node` inside `frontend/`.
-
----
-
-## Deployment & Demo Materials
-
-- **Live Frontend (Render Static Site)**: https://suraksha-ahzj.onrender.com
-- **Live Backend API & Swagger Docs (Render Web Service)**: https://suraksha-backend-xtv8.onrender.com (`/health`, `/docs`)
+- **Live Frontend**: https://suraksha-ahzj.onrender.com *(instant evaluation via **Try Parent Demo** / **Try Caregiver Demo** on the Sign In page)*
+- **Live Backend & Swagger Docs**: https://suraksha-backend-xtv8.onrender.com/docs
+- **Architecture**: [`docs/architecture.md`](docs/architecture.md)
+- **Database Schema**: [`docs/database-schema.md`](docs/database-schema.md)
+- **Agent Workflow**: [`docs/agent-workflow.md`](docs/agent-workflow.md)
+- **API Reference**: [`docs/api-documentation.md`](docs/api-documentation.md)
 - **Deployment Guide**: [`docs/deployment-guide.md`](docs/deployment-guide.md)
-- **Demo Video Script & Checklist**: [`docs/demo-video-script.md`](docs/demo-video-script.md)
-
-### Screenshots
-
-**Suraksha AI Companion (Live Render Deployment — Streaming, Generative UI & Agent Trace)**
-![Suraksha AI Companion](docs/screenshots/ai-companion-live.png)
-
-**Caregiver Oversight Hub (Linked Parents, Adherence Chart & HITL Approvals)**
-![Caregiver Oversight Hub](docs/screenshots/caregiver-hub.png)
