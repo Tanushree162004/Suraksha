@@ -46,44 +46,60 @@
 
 ---
 
+## 🔄 How Both Parent & Caregiver Use Suraksha
+
+| Role | Step-by-Step Workflow |
+| :--- | :--- |
+| **👵 Ageing Parent (Patient)** | **1. Sign In / Try Parent Demo** → View today's routines, confirmed medications, and progress ring on `/dashboard`.<br>**2. Talk or Type (`/companion` & `/voice`)** → Ask in English or हिन्दी (*"What are my medicines today?"*, *"Add a 6 PM walk"*), view live **Agent Execution Trace** + **Generative UI** cards, or use **Stop Generation**.<br>**3. Confirm & Stay Safe** → Tap **Confirm Taken** only after taking a dose, log wellness check-ins, or trigger **SOS Help** in two taps. |
+| **🤝 Family Caregiver (Caretaker)** | **1. Link with Parent (`/caregivers`)** → Enter the parent's single-use invite code (`SURAKSHA-...`) or click **Try Caregiver Demo**.<br>**2. Monitor Oversight Hub (`/caregiver/dashboard`)** → Track completed routines vs. confirmed doses, daily mood check-ins, and open alerts.<br>**3. Approve & Respond** → Acknowledge SOS alerts deterministically and **Approve / Reject** Human-in-the-Loop AI proposals (e.g., routine deletions or schedule edits). |
+
+---
+
 ## 📸 Live Application & AI Features Showcase
 
-### 1. Parent Dashboard — Calm Daily Overview
+### 1. Home Page — Warm Family Care Hero & Interactive Preview
+> Full-bleed family care hero backdrop with an interactive **Parent View / Caregiver View** switcher and step-by-step role journeys.
+
+![Suraksha Home Page](docs/screenshots/landing-home.png)
+
+---
+
+### 2. Parent Dashboard — Calm Daily Overview
 > Personalized welcome, daily routine progress, confirmed vs. scheduled medications, wellness check-in status, linked caregivers, and narrative summary.
 
 ![Parent Dashboard](docs/screenshots/parent-dashboard.png)
 
 ---
 
-### 2. AI Companion — SSE Streaming, Generative UI & Live Agent Trace
+### 3. AI Companion — SSE Streaming, Generative UI & Live Agent Trace
 > Real-time token streaming with mid-stream **Stop Generation**, inline **Generative UI** cards (`Medication Schedule`, `Routine`, `Summary`, `Alert`), **HITL Approval Cards**, persistent conversation threads, and transparent step-by-step **Agent Execution Trace**.
 
 ![Suraksha AI Companion](docs/screenshots/ai-companion-live.png)
 
 ---
 
-### 3. Bilingual Voice Companion (English & Hindi)
+### 4. Bilingual Voice Companion (English & Hindi)
 > Hands-free browser speech recognition (`en-IN` / `hi-IN`) and text-to-speech playback with Replay/Stop controls, quick sample phrases, Generative UI summary cards, and full text-input fallback.
 
 ![Voice Companion](docs/screenshots/voice-companion.png)
 
 ---
 
-### 4. Medication Schedule & Confirmed Completion Audit Log
+### 5. Medication Schedule & Confirmed Completion Audit Log
 > Strictly distinguishes scheduled reminders (`reminded`) from explicit user-confirmed completions (`confirmed_taken`) so caregivers always see verified adherence.
 
 ![Medication Schedule](docs/screenshots/medications-schedule.png)
 
 ---
 
-### 5. Safety & Deterministic SOS Escalation
+### 6. Safety & Deterministic SOS Escalation
 > Non-clinical care notice, emergency contact display, two-tap SOS trigger, deterministic escalation levels (`1`–`3`), and honest external channel reporting.
 
 ![Safety and SOS](docs/screenshots/safety-sos.png)
 
 ---
 
-### 6. Caregiver Oversight Hub — Adherence Analytics & HITL Approvals
+### 7. Caregiver Oversight Hub — Adherence Analytics & HITL Approvals
 > Real-time linked parent status, Recharts daily adherence chart, pending Human-in-the-Loop approval controls, and safety alert triage.
 
 ![Caregiver Oversight Hub](docs/screenshots/caregiver-hub.png)
