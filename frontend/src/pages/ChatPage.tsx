@@ -8,6 +8,7 @@ import {
   Mic,
   Send,
   ShieldAlert,
+  Sparkles,
   Square,
   User as UserIcon,
   X,
@@ -230,6 +231,7 @@ export function ChatPage() {
   return (
     <div className="space-y-5">
       <PageHeader
+        eyebrow="Multi-Agent Workspace"
         title="Suraksha AI Companion"
         description="Ask about routines, log confirmed medicines, request summaries, or raise a safety alert."
         actions={
@@ -252,12 +254,15 @@ export function ChatPage() {
 
       {conversationsQuery.data && conversationsQuery.data.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">Recent Chats:</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Recent Chats:
+          </span>
           {conversationsQuery.data.slice(0, 5).map((conv) => (
             <Button
               key={conv.id}
               variant={conv.id === conversationId ? "primary" : "outline"}
               size="sm"
+              className="rounded-full"
               onClick={() => void loadConversation(conv.id)}
             >
               {conv.title.slice(0, 28)}
@@ -267,12 +272,21 @@ export function ChatPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-8 flex flex-col min-h-[540px]">
-          <CardHeader className="border-b border-border py-4">
+        <Card className="lg:col-span-8 flex flex-col min-h-[560px] shadow-elevated overflow-hidden">
+          <CardHeader className="border-b border-border/80 bg-[#F4EFE6]/60 py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Bot className="h-5 w-5 text-primary" />
-                Conversation {conversationId ? `· ${conversationId.slice(0, 8)}` : ""}
+              <CardTitle className="text-lg flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <Bot className="h-4 w-4" />
+                </span>
+                <span>
+                  Conversation{" "}
+                  {conversationId && (
+                    <span className="font-mono text-xs text-muted-foreground">
+                      · {conversationId.slice(0, 8)}
+                    </span>
+                  )}
+                </span>
               </CardTitle>
               {isStreaming && (
                 <Button variant="danger" size="sm" onClick={stopGeneration}>
@@ -284,18 +298,27 @@ export function ChatPage() {
           </CardHeader>
 
           <CardContent className="flex-1 flex flex-col justify-between p-4 sm:p-6 space-y-4">
-            <div className="flex-1 space-y-4 overflow-y-auto max-h-[420px] pr-1">
+            <div className="flex-1 space-y-4 overflow-y-auto max-h-[430px] pr-1">
               {messages.length === 0 ? (
-                <div className="py-10 text-center space-y-4">
-                  <p className="text-base text-muted-foreground">
-                    Try one of these everyday prompts or type your own message below:
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-2">
+                <div className="py-12 text-center space-y-5">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary">
+                    <Sparkles className="h-7 w-7" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-serif text-xl font-semibold text-foreground">
+                      How can I support you today?
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Tap a quick prompt below or type your message in English or हिन्दी.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-2.5">
                     {prompts.map((prompt) => (
                       <Button
                         key={prompt}
                         variant="secondary"
                         size="sm"
+                        className="rounded-full"
                         onClick={() => void sendMessage(prompt)}
                       >
                         {prompt}
@@ -310,15 +333,15 @@ export function ChatPage() {
                     className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
                     {msg.role === "assistant" && (
-                      <div className="h-9 w-9 shrink-0 rounded-full bg-secondary text-primary flex items-center justify-center">
+                      <div className="h-9 w-9 shrink-0 rounded-xl bg-secondary text-primary flex items-center justify-center border border-primary/15">
                         <Bot className="h-5 w-5" />
                       </div>
                     )}
                     <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 space-y-3 ${
+                      className={`max-w-[85%] rounded-2xl px-4 py-3.5 space-y-3 ${
                         msg.role === "user"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-foreground"
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "bg-[#F6F2EA] border border-border text-foreground"
                       }`}
                     >
                       <p className="text-base whitespace-pre-wrap leading-relaxed">
@@ -331,7 +354,9 @@ export function ChatPage() {
                       {msg.approval && (
                         <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold uppercase">Approval Required</span>
+                            <span className="text-xs font-bold uppercase tracking-wider">
+                              Approval Required
+                            </span>
                             <Badge variant="warning">{msg.approval.status}</Badge>
                           </div>
                           <p className="text-sm font-medium">{msg.approval.summary}</p>
@@ -356,7 +381,7 @@ export function ChatPage() {
                       )}
                     </div>
                     {msg.role === "user" && (
-                      <div className="h-9 w-9 shrink-0 rounded-full bg-primary/15 text-primary flex items-center justify-center">
+                      <div className="h-9 w-9 shrink-0 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
                         <UserIcon className="h-5 w-5" />
                       </div>
                     )}
@@ -370,7 +395,7 @@ export function ChatPage() {
                 e.preventDefault();
                 void sendMessage(input);
               }}
-              className="flex items-center gap-2 pt-3 border-t border-border"
+              className="flex items-center gap-2.5 pt-3 border-t border-border/80"
             >
               <Input
                 value={input}
@@ -381,6 +406,7 @@ export function ChatPage() {
                     : "Ask Suraksha about routines, medicines, or help..."
                 }
                 disabled={isStreaming}
+                className="rounded-xl"
               />
               <Button type="submit" size="lg" disabled={isStreaming || !input.trim()}>
                 <Send className="h-5 w-5" />
@@ -390,36 +416,42 @@ export function ChatPage() {
           </CardContent>
         </Card>
 
+        {/* Agent Pipeline Trace */}
         <Card className="lg:col-span-4">
-          <CardHeader className="border-b border-border py-4">
+          <CardHeader className="border-b border-border/80 bg-[#F4EFE6]/60 py-4">
             <CardTitle className="text-lg flex items-center gap-2">
               <Activity className="h-5 w-5 text-primary" />
               Agent Execution Trace
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-4 space-y-3">
+          <CardContent className="p-5 space-y-4">
             {liveSteps.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 Live agent routing, tool calls, and guardrail checks appear here transparently as you chat.
               </p>
             ) : (
-              liveSteps.map((step, i) => (
-                <div key={i} className="rounded-xl border border-border p-3 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-primary">
-                      Step {step.step} · {step.agent}
-                    </span>
-                    <Badge variant={step.status === "error" || step.status === "blocked" ? "danger" : "default"}>
-                      {step.status}
-                    </Badge>
+              <div className="relative space-y-3 pl-4 before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-border">
+                {liveSteps.map((step, i) => (
+                  <div key={i} className="relative rounded-2xl border border-border bg-background/80 p-3.5 space-y-1">
+                    <span className="absolute -left-[15px] top-4 h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-card" />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-primary">
+                        Step {step.step} · {step.agent}
+                      </span>
+                      <Badge variant={step.status === "error" || step.status === "blocked" ? "danger" : "default"}>
+                        {step.status}
+                      </Badge>
+                    </div>
+                    <p className="text-sm font-medium text-foreground">{step.action}</p>
+                    {step.tool && (
+                      <p className="text-xs font-mono text-muted-foreground">Tool: {step.tool}</p>
+                    )}
+                    {step.detail && <p className="text-xs text-muted-foreground">{step.detail}</p>}
                   </div>
-                  <p className="text-sm font-medium text-foreground">{step.action}</p>
-                  {step.tool && <p className="text-xs text-muted-foreground">Tool: {step.tool}</p>}
-                  {step.detail && <p className="text-xs text-muted-foreground">{step.detail}</p>}
-                </div>
-              ))
+                ))}
+              </div>
             )}
-            <div className="pt-2 border-t border-border text-xs text-muted-foreground flex items-center gap-2">
+            <div className="pt-3 border-t border-border text-xs text-muted-foreground flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
               <span>
                 Need hands-free speaking?{" "}

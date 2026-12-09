@@ -1,19 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CalendarClock,
+  Check,
   CheckCircle2,
   HeartPulse,
   MessageCircleHeart,
   Mic,
   Pill,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/common/Card";
-import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState, ErrorState, SafetyNoticeBanner, Skeleton } from "@/components/common/States";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/services/api";
@@ -22,6 +23,7 @@ import type { CaregiverLink, DailySummary, Medication, Routine, SafetyAlert } fr
 export function ParentDashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const summaryQuery = useQuery({
     queryKey: ["daily-summary", "self"],
@@ -53,6 +55,26 @@ export function ParentDashboardPage() {
     retry: false,
   });
 
+  const completeRoutineMutation = useMutation({
+    mutationFn: (id: string) => apiFetch<Routine>(`/routines/${id}/complete`, { method: "POST" }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["routines"] });
+      void queryClient.invalidateQueries({ queryKey: ["daily-summary"] });
+    },
+  });
+
+  const confirmMedMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/medications/${id}/confirm`, {
+        method: "POST",
+        body: JSON.stringify({ status: "confirmed_taken" }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["medications"] });
+      void queryClient.invalidateQueries({ queryKey: ["daily-summary"] });
+    },
+  });
+
   const activeError =
     summaryQuery.error || routinesQuery.error || medicationsQuery.error || alertsQuery.error;
 
@@ -64,28 +86,86 @@ export function ParentDashboardPage() {
     void caregiversQuery.refetch();
   };
 
+  const totalTasks =
+    (summaryQuery.data?.routines_total || 0) + (summaryQuery.data?.medications_total || 0);
+  const doneTasks =
+    (summaryQuery.data?.routines_completed || 0) + (summaryQuery.data?.medications_confirmed || 0);
+  const completionPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={`Namaste, ${user?.full_name || "Friend"}`}
-        description="Here is your calm daily overview for routines, medicines, and caregiver support."
-        actions={
-          <>
-            <Link to="/companion">
-              <Button size="lg">
-                <MessageCircleHeart className="h-5 w-5" />
-                Talk to Suraksha
-              </Button>
-            </Link>
-            <Link to="/voice">
-              <Button variant="secondary" size="lg">
-                <Mic className="h-5 w-5" />
-                Voice Helper
-              </Button>
-            </Link>
-          </>
-        }
-      />
+      {/* Warm Editorial Hero Wellness Banner */}
+      <section className="rounded-3xl bg-gradient-to-br from-[#0F4C4C] via-[#135A57] to-[#1A6B66] text-[#FAF7F2] p-6 sm:p-8 shadow-elevated">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#A7E3D7]">
+              <Sparkles className="h-3.5 w-3.5" />
+              Your Daily Care Companion
+            </span>
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight">
+              Namaste, {user?.full_name || "Friend"}
+            </h1>
+            <p className="text-base text-white/85 leading-relaxed">
+              {summaryQuery.data?.narrative_summary ||
+                "Here is your calm daily overview for routines, medicines, and caregiver support."}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link to="/companion">
+                <Button size="lg" className="bg-[#FAF7F2] text-[#0F4C4C] hover:bg-white rounded-2xl">
+                  <MessageCircleHeart className="h-5 w-5" />
+                  Talk to Suraksha
+                </Button>
+              </Link>
+              <Link to="/voice">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="border-white/30 bg-white/10 text-white hover:bg-white/20 rounded-2xl"
+                >
+                  <Mic className="h-5 w-5" />
+                  Voice Helper
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-5 rounded-2xl bg-white/10 border border-white/15 p-5 backdrop-blur-xs shrink-0">
+            <div className="relative h-20 w-20 flex items-center justify-center">
+              <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80">
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="34"
+                  stroke="rgba(255,255,255,0.2)"
+                  strokeWidth="7"
+                  fill="none"
+                />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="34"
+                  stroke="#F4A261"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={213.6}
+                  strokeDashoffset={213.6 - (213.6 * completionPct) / 100}
+                />
+              </svg>
+              <span className="absolute font-serif text-xl font-bold text-white">{completionPct}%</span>
+            </div>
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold text-white">Daily Progress</p>
+              <p className="text-white/80">
+                {doneTasks} of {totalTasks} completed
+              </p>
+              <p className="text-xs text-[#A7E3D7]">
+                Mood: <span className="capitalize font-semibold">{summaryQuery.data?.latest_check_in?.mood || "Pending"}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <SafetyNoticeBanner compact />
 
@@ -97,15 +177,15 @@ export function ParentDashboardPage() {
         />
       )}
 
-      {/* Summary KPI Grid */}
+      {/* Quick KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="hover:shadow-elevated">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
+            <CardDescription className="flex items-center gap-2 font-semibold">
               <CalendarClock className="h-4 w-4 text-primary" />
               Today&apos;s Routines
             </CardDescription>
-            <CardTitle className="text-2xl">
+            <CardTitle className="font-serif text-3xl">
               {summaryQuery.isLoading ? (
                 <Skeleton className="h-8 w-20" />
               ) : summaryQuery.data ? (
@@ -122,13 +202,13 @@ export function ParentDashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-elevated">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
+            <CardDescription className="flex items-center gap-2 font-semibold">
               <Pill className="h-4 w-4 text-primary" />
               Confirmed Medications
             </CardDescription>
-            <CardTitle className="text-2xl">
+            <CardTitle className="font-serif text-3xl">
               {summaryQuery.isLoading ? (
                 <Skeleton className="h-8 w-20" />
               ) : summaryQuery.data ? (
@@ -145,13 +225,13 @@ export function ParentDashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-elevated">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
+            <CardDescription className="flex items-center gap-2 font-semibold">
               <HeartPulse className="h-4 w-4 text-primary" />
               Daily Check-In
             </CardDescription>
-            <CardTitle className="text-2xl capitalize">
+            <CardTitle className="font-serif text-3xl capitalize">
               {summaryQuery.isLoading ? (
                 <Skeleton className="h-8 w-24" />
               ) : (
@@ -166,13 +246,13 @@ export function ParentDashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-elevated">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
+            <CardDescription className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="h-4 w-4 text-destructive" />
               Safety Alerts
             </CardDescription>
-            <CardTitle className="text-2xl">
+            <CardTitle className="font-serif text-3xl">
               {summaryQuery.isLoading ? (
                 <Skeleton className="h-8 w-16" />
               ) : (
@@ -188,7 +268,7 @@ export function ParentDashboardPage() {
         </Card>
       </div>
 
-      {/* Main Details Grid */}
+      {/* Interactive Today Cards */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -202,21 +282,29 @@ export function ParentDashboardPage() {
               routinesQuery.data.slice(0, 4).map((routine) => (
                 <div
                   key={routine.id}
-                  className="flex items-center justify-between rounded-xl border border-border p-3.5"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background/60 p-4"
                 >
                   <div>
                     <p className="font-semibold text-foreground">{routine.title}</p>
-                    <p className="text-sm text-muted-foreground">{routine.scheduled_time}</p>
+                    <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                      {routine.scheduled_time} · {routine.frequency}
+                    </p>
                   </div>
-                  <Badge variant={routine.completed_today ? "success" : "muted"}>
-                    {routine.completed_today ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Done
-                      </>
-                    ) : (
-                      "Scheduled"
-                    )}
-                  </Badge>
+                  {routine.completed_today ? (
+                    <Badge variant="success">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Done
+                    </Badge>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={completeRoutineMutation.isPending}
+                      onClick={() => completeRoutineMutation.mutate(routine.id)}
+                    >
+                      <Check className="h-4 w-4" />
+                      Mark Done
+                    </Button>
+                  )}
                 </div>
               ))
             ) : (
@@ -244,17 +332,29 @@ export function ParentDashboardPage() {
               medicationsQuery.data.slice(0, 4).map((med) => (
                 <div
                   key={med.id}
-                  className="flex items-center justify-between rounded-xl border border-border p-3.5"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background/60 p-4"
                 >
                   <div>
                     <p className="font-semibold text-foreground">
-                      {med.name} <span className="text-sm font-normal text-muted-foreground">({med.dosage})</span>
+                      {med.name}{" "}
+                      <span className="text-sm font-normal text-muted-foreground">({med.dosage})</span>
                     </p>
-                    <p className="text-sm text-muted-foreground">Scheduled: {med.schedule_time}</p>
+                    <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                      Scheduled: {med.schedule_time}
+                    </p>
                   </div>
-                  <Badge variant={med.confirmed_today ? "success" : med.reminder_sent_today ? "warning" : "muted"}>
-                    {med.confirmed_today ? "Confirmed Taken" : med.reminder_sent_today ? "Reminded" : "Upcoming"}
-                  </Badge>
+                  {med.confirmed_today ? (
+                    <Badge variant="success">Confirmed Taken</Badge>
+                  ) : (
+                    <Button
+                      size="sm"
+                      loading={confirmMedMutation.isPending}
+                      onClick={() => confirmMedMutation.mutate(med.id)}
+                    >
+                      <Check className="h-4 w-4" />
+                      Confirm Taken
+                    </Button>
+                  )}
                 </div>
               ))
             ) : (
@@ -281,7 +381,10 @@ export function ParentDashboardPage() {
               <Skeleton className="h-16 w-full" />
             ) : caregiversQuery.data && caregiversQuery.data.length > 0 ? (
               caregiversQuery.data.map((link) => (
-                <div key={link.id} className="flex items-center justify-between rounded-xl border border-border p-3.5">
+                <div
+                  key={link.id}
+                  className="flex items-center justify-between rounded-2xl border border-border bg-background/60 p-4"
+                >
                   <div>
                     <p className="font-semibold">{link.caregiver_name || "Pending Invite"}</p>
                     <p className="text-sm text-muted-foreground">{link.relationship_label}</p>

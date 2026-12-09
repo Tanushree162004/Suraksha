@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowRight, HeartHandshake } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/common/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/common/Card";
@@ -46,11 +47,19 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-12">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Create your Suraksha account</CardTitle>
-          <CardDescription>Choose whether you are using Suraksha as a Parent or a Caregiver.</CardDescription>
+    <div className="mx-auto max-w-xl px-4 py-10 sm:py-14">
+      <Card className="shadow-elevated">
+        <CardHeader className="space-y-2">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary">
+            <HeartHandshake className="h-3.5 w-3.5" />
+            <span>Join Suraksha</span>
+          </div>
+          <CardTitle className="font-serif text-2xl sm:text-3xl font-semibold">
+            Create your Suraksha account
+          </CardTitle>
+          <CardDescription>
+            Choose whether you are using Suraksha as a Parent or a Caregiver.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -58,12 +67,8 @@ export function RegisterPage() {
 
             <div>
               <Label htmlFor="role">I am registering as</Label>
-              <Select
-                id="role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as UserRole)}
-              >
-                <option value="parent">Parent (Daily Companion & Care)</option>
+              <Select id="role" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+                <option value="parent">Parent (Daily Companion &amp; Care)</option>
                 <option value="caregiver">Caregiver / Family Member</option>
               </Select>
             </div>
@@ -130,6 +135,7 @@ export function RegisterPage() {
 
             <Button type="submit" size="lg" className="w-full" loading={submitting}>
               Create Account
+              <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
           <p className="mt-5 text-center text-sm text-muted-foreground">

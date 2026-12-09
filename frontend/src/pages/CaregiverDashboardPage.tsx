@@ -49,6 +49,7 @@ export function CaregiverDashboardPage() {
       apiFetch<SafetyAlert>(`/alerts/${alertId}/acknowledge`, { method: "POST" }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts-nav-count"] });
     },
   });
 
@@ -68,12 +69,25 @@ export function CaregiverDashboardPage() {
     : [];
 
   const activeError = linksQuery.error || alertsQuery.error || approvalsQuery.error;
+  const pendingCount = (approvalsQuery.data || []).filter((a) => a.status === "pending").length;
+  const openAlerts = (alertsQuery.data || []).filter((a) => a.status === "open").length;
 
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Family Oversight"
         title="Caregiver Oversight Hub"
         description="Monitor linked parent wellness, respond to safety alerts, and review AI approval requests."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Badge variant={openAlerts > 0 ? "danger" : "success"}>
+              {openAlerts} Open Alert{openAlerts === 1 ? "" : "s"}
+            </Badge>
+            <Badge variant={pendingCount > 0 ? "warning" : "default"}>
+              {pendingCount} Pending Approval{pendingCount === 1 ? "" : "s"}
+            </Badge>
+          </div>
+        }
       />
 
       <SafetyNoticeBanner compact />
@@ -106,7 +120,10 @@ export function CaregiverDashboardPage() {
               <Skeleton className="h-24 w-full" />
             ) : linksQuery.data && linksQuery.data.length > 0 ? (
               linksQuery.data.map((link) => (
-                <div key={link.id} className="flex items-center justify-between rounded-xl border border-border p-4">
+                <div
+                  key={link.id}
+                  className="flex items-center justify-between rounded-2xl border border-border bg-background/60 p-4"
+                >
                   <div>
                     <p className="font-semibold text-foreground">{link.parent_name || "Parent Account"}</p>
                     <p className="text-sm text-muted-foreground">Relationship: {link.relationship_label}</p>
@@ -131,13 +148,19 @@ export function CaregiverDashboardPage() {
           <CardContent className="h-56">
             {chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip />
-                  <Bar dataKey="Completed" fill="#1f7a70" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="Total" fill="#cbd5e1" radius={[6, 6, 0, 0]} />
+                <BarChart data={chartData} barGap={8}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5DED2" />
+                  <XAxis dataKey="name" tick={{ fill: "#3A5452", fontSize: 13 }} />
+                  <YAxis allowDecimals={false} tick={{ fill: "#3A5452", fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: "12px",
+                      borderColor: "#E5DED2",
+                      backgroundColor: "#FFFFFF",
+                    }}
+                  />
+                  <Bar dataKey="Completed" fill="#0F4C4C" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="Total" fill="#D5CEC0" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -164,13 +187,23 @@ export function CaregiverDashboardPage() {
               <Skeleton className="h-24 w-full" />
             ) : approvalsQuery.data && approvalsQuery.data.length > 0 ? (
               approvalsQuery.data.map((req) => (
-                <div key={req.id} className="rounded-xl border border-border p-4 space-y-3">
+                <div key={req.id} className="rounded-2xl border border-border bg-background/60 p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold text-foreground">{req.summary}</p>
-                      <p className="text-xs text-muted-foreground">Action: {req.action_type}</p>
+                      <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                        Action: {req.action_type}
+                      </p>
                     </div>
-                    <Badge variant={req.status === "pending" ? "warning" : req.status === "approved" ? "success" : "danger"}>
+                    <Badge
+                      variant={
+                        req.status === "pending"
+                          ? "warning"
+                          : req.status === "approved"
+                            ? "success"
+                            : "danger"
+                      }
+                    >
                       {req.status}
                     </Badge>
                   </div>
@@ -219,7 +252,7 @@ export function CaregiverDashboardPage() {
               <Skeleton className="h-24 w-full" />
             ) : alertsQuery.data && alertsQuery.data.length > 0 ? (
               alertsQuery.data.map((alert) => (
-                <div key={alert.id} className="rounded-xl border border-border p-4 space-y-2">
+                <div key={alert.id} className="rounded-2xl border border-border bg-background/60 p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant={alert.severity === "critical" || alert.severity === "high" ? "danger" : "warning"}>
                       {alert.severity.toUpperCase()} · Level {alert.escalation_level}

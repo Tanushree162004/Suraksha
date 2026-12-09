@@ -152,6 +152,7 @@ export function VoiceAssistantPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Hands-Free Support"
         title="Voice Companion"
         description="Speak naturally in English or Hindi, or type below as a fallback."
         actions={
@@ -159,6 +160,7 @@ export function VoiceAssistantPage() {
             <Button
               variant={language === "en" ? "primary" : "outline"}
               size="sm"
+              className="rounded-full"
               onClick={() => setLanguage("en")}
             >
               English (en-IN)
@@ -166,6 +168,7 @@ export function VoiceAssistantPage() {
             <Button
               variant={language === "hi" ? "primary" : "outline"}
               size="sm"
+              className="rounded-full"
               onClick={() => setLanguage("hi")}
             >
               हिन्दी (hi-IN)
@@ -173,6 +176,7 @@ export function VoiceAssistantPage() {
             <Button
               variant="outline"
               size="sm"
+              className="rounded-full"
               onClick={() => setVoiceAutoSpeak(!voiceAutoSpeak)}
             >
               {voiceAutoSpeak ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -186,30 +190,38 @@ export function VoiceAssistantPage() {
 
       {error && <ErrorState title="Voice notice" message={error} />}
 
-      <Card className="text-center py-8">
+      <Card className="text-center py-10 shadow-elevated bg-gradient-to-b from-card to-[#F6F2EA]/70">
         <CardContent className="flex flex-col items-center space-y-6">
           <Badge variant={speechSupported ? "success" : "warning"}>
             {speechSupported ? "Browser Microphone Ready" : "Speech API Not Supported — Text Fallback Active"}
           </Badge>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            animate={isListening ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-            transition={isListening ? { repeat: Infinity, duration: 1.4 } : undefined}
-            onClick={toggleListening}
-            className={`flex h-32 w-32 items-center justify-center rounded-full shadow-lg transition-colors ${
-              isListening
-                ? "bg-destructive text-destructive-foreground"
-                : "bg-primary text-primary-foreground"
-            }`}
-            aria-label={isListening ? "Stop listening" : "Start speaking"}
-          >
-            {isListening ? <MicOff className="h-12 w-12" /> : <Mic className="h-12 w-12" />}
-          </motion.button>
+          <div className="relative flex items-center justify-center py-3">
+            <span
+              className={`absolute h-44 w-44 rounded-full border-2 border-primary/15 ${
+                isListening ? "animate-ping" : ""
+              }`}
+            />
+            <span className="absolute h-38 w-38 rounded-full bg-secondary/70" />
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              animate={isListening ? { scale: [1, 1.07, 1] } : { scale: 1 }}
+              transition={isListening ? { repeat: Infinity, duration: 1.4 } : undefined}
+              onClick={toggleListening}
+              className={`relative z-10 flex h-32 w-32 items-center justify-center rounded-full shadow-elevated transition-colors ${
+                isListening
+                  ? "bg-destructive text-destructive-foreground"
+                  : "bg-primary text-primary-foreground"
+              }`}
+              aria-label={isListening ? "Stop listening" : "Start speaking"}
+            >
+              {isListening ? <MicOff className="h-12 w-12" /> : <Mic className="h-12 w-12" />}
+            </motion.button>
+          </div>
 
           <div>
-            <p className="text-xl font-semibold text-foreground">
+            <p className="font-serif text-2xl font-semibold text-foreground">
               {isListening
                 ? "Listening... Speak clearly now"
                 : isProcessing
@@ -224,9 +236,9 @@ export function VoiceAssistantPage() {
           </div>
 
           {reply && (
-            <div className="max-w-xl w-full rounded-2xl border border-border bg-secondary/40 p-5 text-left space-y-3">
+            <div className="max-w-xl w-full rounded-2xl border border-border bg-card p-5 text-left shadow-soft space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase text-primary">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">
                   Suraksha Replied {selectedAgent ? `· ${selectedAgent}` : ""}
                 </p>
                 <div className="flex gap-2">
@@ -271,6 +283,7 @@ export function VoiceAssistantPage() {
                 key={phrase}
                 variant="secondary"
                 size="sm"
+                className="rounded-full"
                 onClick={() => void submitVoiceQuery(phrase)}
               >
                 {phrase}

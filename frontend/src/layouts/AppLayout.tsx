@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CalendarClock,
-  HeartHandshake,
   HeartPulse,
   Home,
   LayoutDashboard,
@@ -20,6 +19,7 @@ import {
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
+import { SurakshaLogo } from "@/components/common/SurakshaLogo";
 import { useAuth } from "@/context/AuthContext";
 import { usePreferences } from "@/context/PreferencesContext";
 import { apiFetch } from "@/services/api";
@@ -58,6 +58,16 @@ const caregiverNav: NavItem[] = [
   { to: "/settings", label: "Settings", hiLabel: "सेटिंग्स", icon: Settings },
 ];
 
+function getInitials(name?: string | null): string {
+  if (!name) return "S";
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+}
+
 export function AppLayout() {
   const { user, logout } = useAuth();
   const { language, setLanguage, largeText, setLargeText } = usePreferences();
@@ -79,15 +89,16 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground">
+    <div className="min-h-screen flex text-foreground">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-72 lg:flex-col border-r border-border bg-card">
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-border">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <HeartHandshake className="h-6 w-6" />
-          </span>
+      <aside className="hidden lg:flex lg:w-72 lg:flex-col border-r border-border/80 bg-[#F4EFE6]/85 backdrop-blur-md">
+        <div className="flex items-center gap-3 px-6 py-5 border-b border-border/70">
+          <SurakshaLogo size={42} />
           <div>
-            <Link to={user?.role === "caregiver" ? "/caregiver/dashboard" : "/dashboard"} className="text-xl font-bold">
+            <Link
+              to={user?.role === "caregiver" ? "/caregiver/dashboard" : "/dashboard"}
+              className="font-serif text-xl font-bold tracking-tight text-foreground"
+            >
               Suraksha
             </Link>
             <div className="mt-0.5">
@@ -98,7 +109,7 @@ export function AppLayout() {
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-1.5" aria-label="Primary navigation">
+        <nav className="flex-1 overflow-y-auto px-3.5 py-5 space-y-1" aria-label="Primary navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -107,26 +118,33 @@ export function AppLayout() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors",
+                    "flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-semibold transition-all duration-150",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-foreground hover:bg-muted",
+                      : "text-foreground/80 hover:bg-card hover:text-foreground",
                   )
                 }
               >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span>{language === "hi" ? item.hiLabel : item.label}</span>
+                <span className="flex items-center gap-3">
+                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  <span>{language === "hi" ? item.hiLabel : item.label}</span>
+                </span>
+                {item.to === "/safety" && openAlertsCount > 0 && (
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                    {openAlertsCount}
+                  </span>
+                )}
               </NavLink>
             );
           })}
         </nav>
 
-        <div className="border-t border-border p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+        <div className="border-t border-border/70 p-4 space-y-3 bg-card/50">
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
-              className="flex-1"
+              className="flex-1 bg-card"
               onClick={() => setLanguage(language === "en" ? "hi" : "en")}
             >
               {language === "en" ? "EN / हिं" : "हिं / EN"}
@@ -134,7 +152,7 @@ export function AppLayout() {
             <Button
               variant={largeText ? "secondary" : "outline"}
               size="sm"
-              className="flex-1"
+              className="flex-1 bg-card"
               onClick={() => setLargeText(!largeText)}
               title="Toggle larger text size"
             >
@@ -151,10 +169,13 @@ export function AppLayout() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="fixed inset-y-0 left-0 w-72 bg-card border-r border-border p-5 flex flex-col">
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
+          <div className="fixed inset-y-0 left-0 w-72 bg-[#F8F5EE] border-r border-border p-5 flex flex-col">
             <div className="flex items-center justify-between pb-4 border-b border-border">
-              <span className="text-xl font-bold">Suraksha</span>
+              <div className="flex items-center gap-2.5">
+                <SurakshaLogo size={34} />
+                <span className="font-serif text-xl font-bold">Suraksha</span>
+              </div>
               <button
                 aria-label="Close navigation menu"
                 onClick={() => setMobileOpen(false)}
@@ -163,7 +184,7 @@ export function AppLayout() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <nav className="mt-4 flex-1 space-y-1.5 overflow-y-auto">
+            <nav className="mt-4 flex-1 space-y-1 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -173,8 +194,8 @@ export function AppLayout() {
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        "flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium",
-                        isActive ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                        "flex items-center gap-3 rounded-xl px-4 py-3 text-base font-semibold",
+                        isActive ? "bg-primary text-primary-foreground" : "hover:bg-card",
                       )
                     }
                   >
@@ -194,18 +215,25 @@ export function AppLayout() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 backdrop-blur-sm px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border/70 bg-background/85 backdrop-blur-md px-4 py-3 sm:px-8">
           <div className="flex items-center gap-3">
             <button
               aria-label="Open menu"
               onClick={() => setMobileOpen(true)}
-              className="rounded-xl border border-border p-2.5 lg:hidden hover:bg-muted"
+              className="rounded-xl border border-border bg-card p-2.5 lg:hidden hover:bg-muted"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <p className="text-sm text-muted-foreground">Signed in as</p>
-              <p className="font-semibold text-foreground leading-tight">{user?.full_name || "Suraksha Member"}</p>
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary border border-primary/20">
+                {getInitials(user?.full_name)}
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {user?.role === "caregiver" ? "Caregiver Account" : "Parent Account"}
+                </p>
+                <p className="font-semibold text-foreground leading-tight">{user?.full_name || "Suraksha Member"}</p>
+              </div>
             </div>
           </div>
 
@@ -217,7 +245,8 @@ export function AppLayout() {
             )}
             {user?.role !== "caregiver" && (
               <Link to="/safety">
-                <Button variant="danger" size="sm">
+                <Button variant="danger" size="sm" className="rounded-full px-4">
+                  <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
                   <AlertTriangle className="h-4 w-4" />
                   SOS Help
                 </Button>

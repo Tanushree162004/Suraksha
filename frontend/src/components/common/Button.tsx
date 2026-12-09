@@ -4,20 +4,24 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/utils/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground shadow-sm hover:opacity-95",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        outline: "border border-border bg-card text-foreground hover:bg-muted",
-        ghost: "text-foreground hover:bg-muted",
-        danger: "bg-destructive text-destructive-foreground shadow-sm hover:opacity-95",
+        primary:
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/92 hover:shadow-md",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/75 border border-primary/10",
+        outline:
+          "border border-border bg-card text-foreground hover:bg-muted/70 hover:border-primary/25",
+        ghost: "text-foreground hover:bg-muted/80",
+        danger:
+          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
       },
       size: {
         sm: "h-10 px-3.5 text-sm",
-        md: "h-11 px-5 text-base",
-        lg: "h-13 px-6 text-lg min-h-[52px]",
+        md: "h-11 px-5 text-sm sm:text-base",
+        lg: "h-12 px-6 text-base min-h-[50px]",
         xl: "h-14 px-8 text-lg min-h-[56px]",
       },
     },
