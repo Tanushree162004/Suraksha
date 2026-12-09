@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, resolve_authorized_parent_id
+from app.core.config import get_settings
 from app.database.session import get_db
 from app.models.safety import SafetyAlert
 from app.models.user import User
@@ -12,6 +13,24 @@ from app.schemas.care import SafetyAlertCreate, SafetyAlertRead
 from app.services.care_service import record_activity, trigger_safety_alert
 
 router = APIRouter(prefix="/alerts", tags=["Safety Alerts"])
+
+
+@router.get("/channels")
+def get_notification_channels(
+    current_user: User = Depends(get_current_user),
+) -> dict[str, bool | str]:
+    """Report actual configured status of external notification channels."""
+    settings = get_settings()
+    return {
+        "in_app": True,
+        "sms_configured": settings.SMS_CONFIGURED,
+        "smtp_configured": settings.SMTP_CONFIGURED,
+        "summary": (
+            "In-app alerts are active. External SMS/Email providers are not configured."
+            if not (settings.SMS_CONFIGURED or settings.SMTP_CONFIGURED)
+            else "In-app and external notification channels are active."
+        ),
+    }
 
 
 @router.get("", response_model=list[SafetyAlertRead])

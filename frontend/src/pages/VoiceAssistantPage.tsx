@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Mic, MicOff, Send, Volume2, VolumeX } from "lucide-react";
+import { Mic, MicOff, RotateCcw, Send, Square, Volume2, VolumeX } from "lucide-react";
+import { GenerativeCardView } from "@/components/chat/GenerativeCardView";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/common/Card";
 import { Input } from "@/components/common/FormControls";
 import { PageHeader } from "@/components/common/PageHeader";
-import { ErrorState } from "@/components/common/States";
+import { ErrorState, SafetyNoticeBanner } from "@/components/common/States";
 import { usePreferences } from "@/context/PreferencesContext";
 import { apiFetch } from "@/services/api";
+import type { ChatCardPayload } from "@/types";
 
 interface BrowserSpeechRecognition {
   lang: string;
@@ -21,12 +23,27 @@ interface BrowserSpeechRecognition {
   onend: (() => void) | null;
 }
 
+const samplePhrases = {
+  en: [
+    "What medicines do I have today?",
+    "Summarize my day so far",
+    "I took my morning medicine",
+  ],
+  hi: [
+    "आज मेरी कौन सी दवाई है?",
+    "आज का सारांश बताएं",
+    "मैंने सुबह की दवाई ले ली है",
+  ],
+};
+
 export function VoiceAssistantPage() {
   const { language, setLanguage, voiceAutoSpeak, setVoiceAutoSpeak } = usePreferences();
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [reply, setReply] = useState("");
+  const [cards, setCards] = useState<ChatCardPayload[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
 
@@ -49,8 +66,16 @@ export function VoiceAssistantPage() {
     };
   }, []);
 
-  const speakText = (text: string) => {
-    if (!voiceAutoSpeak || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const stopSpeaking = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const speakText = (text: string, force = false) => {
+    if ((!voiceAutoSpeak && !force) || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = language === "hi" ? "hi-IN" : "en-IN";
@@ -62,13 +87,20 @@ export function VoiceAssistantPage() {
     const trimmed = queryText.trim();
     if (!trimmed) return;
     setError(null);
+    setTranscript(trimmed);
     setIsProcessing(true);
     try {
-      const data = await apiFetch<{ reply: string }>("/agent/chat", {
+      const data = await apiFetch<{
+        reply: string;
+        selected_agent?: string;
+        cards?: ChatCardPayload[];
+      }>("/agent/chat", {
         method: "POST",
         body: JSON.stringify({ message: trimmed, language }),
       });
       setReply(data.reply);
+      setSelectedAgent(data.selected_agent || null);
+      setCards(data.cards || []);
       speakText(data.reply);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Voice query failed.");
@@ -85,7 +117,7 @@ export function VoiceAssistantPage() {
       return;
     }
     if (!SpeechRecognitionCtor) {
-      setError("Browser voice recognition is unavailable here. Please use the text box below.");
+      setError("Browser voice recognition is unavailable here. Please use the text box or quick phrases below.");
       return;
     }
 
@@ -123,7 +155,7 @@ export function VoiceAssistantPage() {
         title="Voice Companion"
         description="Speak naturally in English or Hindi, or type below as a fallback."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant={language === "en" ? "primary" : "outline"}
               size="sm"
@@ -149,6 +181,8 @@ export function VoiceAssistantPage() {
           </div>
         }
       />
+
+      <SafetyNoticeBanner compact />
 
       {error && <ErrorState title="Voice notice" message={error} />}
 
@@ -190,9 +224,26 @@ export function VoiceAssistantPage() {
           </div>
 
           {reply && (
-            <div className="max-w-xl w-full rounded-2xl border border-border bg-secondary/40 p-5 text-left">
-              <p className="text-xs font-semibold uppercase text-primary mb-1">Suraksha Replied</p>
+            <div className="max-w-xl w-full rounded-2xl border border-border bg-secondary/40 p-5 text-left space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase text-primary">
+                  Suraksha Replied {selectedAgent ? `· ${selectedAgent}` : ""}
+                </p>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => speakText(reply, true)}>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Replay
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={stopSpeaking}>
+                    <Square className="h-3.5 w-3.5" />
+                    Stop Audio
+                  </Button>
+                </div>
+              </div>
               <p className="text-base text-foreground leading-relaxed">{reply}</p>
+              {cards.map((c, idx) => (
+                <GenerativeCardView key={idx} card={c} />
+              ))}
             </div>
           )}
 
@@ -213,6 +264,19 @@ export function VoiceAssistantPage() {
               Send
             </Button>
           </form>
+
+          <div className="flex flex-wrap justify-center gap-2 max-w-xl">
+            {samplePhrases[language].map((phrase) => (
+              <Button
+                key={phrase}
+                variant="secondary"
+                size="sm"
+                onClick={() => void submitVoiceQuery(phrase)}
+              >
+                {phrase}
+              </Button>
+            ))}
+          </div>
         </CardContent>
       </Card>
 

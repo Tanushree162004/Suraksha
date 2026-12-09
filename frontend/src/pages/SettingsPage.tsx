@@ -1,14 +1,25 @@
 import * as Switch from "@radix-ui/react-switch";
+import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/common/Badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/common/Card";
 import { Label, Select } from "@/components/common/FormControls";
 import { PageHeader } from "@/components/common/PageHeader";
 import { usePreferences } from "@/context/PreferencesContext";
+import { apiFetch } from "@/services/api";
 import type { LanguageCode } from "@/types";
 
 export function SettingsPage() {
   const { largeText, setLargeText, language, setLanguage, voiceAutoSpeak, setVoiceAutoSpeak } =
     usePreferences();
+
+  const channelsQuery = useQuery({
+    queryKey: ["alert-channels"],
+    queryFn: () =>
+      apiFetch<{ in_app: boolean; sms_configured: boolean; smtp_configured: boolean; summary: string }>(
+        "/alerts/channels",
+      ),
+    retry: false,
+  });
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -41,7 +52,9 @@ export function SettingsPage() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="font-semibold text-foreground">Voice Auto-Speak Responses</p>
-              <p className="text-sm text-muted-foreground">Read companion answers aloud using browser speech synthesis.</p>
+              <p className="text-sm text-muted-foreground">
+                Read companion answers aloud using browser speech synthesis.
+              </p>
             </div>
             <Switch.Root
               checked={voiceAutoSpeak}
@@ -70,7 +83,9 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>External Notification Channels</CardTitle>
-          <CardDescription>Status of optional external delivery providers.</CardDescription>
+          <CardDescription>
+            {channelsQuery.data?.summary || "Live configuration status from Suraksha backend."}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex items-center justify-between">
@@ -78,8 +93,16 @@ export function SettingsPage() {
             <Badge variant="success">Active</Badge>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">External SMS / Email Dispatch</span>
-            <Badge variant="warning">Not Configured (Logged In-App)</Badge>
+            <span className="text-sm font-medium">External SMS Dispatch</span>
+            <Badge variant={channelsQuery.data?.sms_configured ? "success" : "warning"}>
+              {channelsQuery.data?.sms_configured ? "Configured" : "Not Configured (Logged In-App)"}
+            </Badge>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">External Email (SMTP)</span>
+            <Badge variant={channelsQuery.data?.smtp_configured ? "success" : "warning"}>
+              {channelsQuery.data?.smtp_configured ? "Configured" : "Not Configured (Logged In-App)"}
+            </Badge>
           </div>
         </CardContent>
       </Card>

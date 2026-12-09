@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CalendarClock,
@@ -21,6 +22,8 @@ import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { useAuth } from "@/context/AuthContext";
 import { usePreferences } from "@/context/PreferencesContext";
+import { apiFetch } from "@/services/api";
+import type { SafetyAlert } from "@/types";
 import { cn } from "@/utils/cn";
 
 interface NavItem {
@@ -62,6 +65,13 @@ export function AppLayout() {
   const navigate = useNavigate();
 
   const navItems = user?.role === "caregiver" ? caregiverNav : parentNav;
+
+  const alertsQuery = useQuery({
+    queryKey: ["alerts-nav-count"],
+    queryFn: () => apiFetch<SafetyAlert[]>("/alerts?limit=20"),
+    retry: false,
+  });
+  const openAlertsCount = (alertsQuery.data || []).filter((a) => a.status === "open").length;
 
   const handleLogout = () => {
     logout();
@@ -200,6 +210,11 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {openAlertsCount > 0 && (
+              <Link to="/safety">
+                <Badge variant="danger">{openAlertsCount} Open Alert</Badge>
+              </Link>
+            )}
             {user?.role !== "caregiver" && (
               <Link to="/safety">
                 <Button variant="danger" size="sm">
