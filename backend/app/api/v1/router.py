@@ -7,6 +7,7 @@ from app.api.v1 import (
     auth,
     caregivers,
     check_ins,
+    mcp_info,
     medications,
     routines,
     summaries,
@@ -24,3 +25,4 @@ api_router.include_router(alerts.router)
 api_router.include_router(approvals.router)
 api_router.include_router(summaries.router)
 api_router.include_router(agent.router)
+api_router.include_router(mcp_info.router)
