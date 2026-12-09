@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   Bot,
   Check,
+  MessageSquarePlus,
   Mic,
   Send,
   ShieldAlert,
@@ -10,6 +12,8 @@ import {
   User as UserIcon,
   X,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { GenerativeCardView } from "@/components/chat/GenerativeCardView";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/common/Card";
@@ -18,7 +22,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { ErrorState, SafetyNoticeBanner } from "@/components/common/States";
 import { usePreferences } from "@/context/PreferencesContext";
 import { apiFetch, getApiBaseUrl, getAuthToken } from "@/services/api";
-import type { AgentStepEvent, ChatMessage } from "@/types";
+import type { AgentStepEvent, ChatMessage, Conversation } from "@/types";
 
 const quickPromptsEn = [
   "What are my medicines today?",
@@ -36,6 +40,7 @@ const quickPromptsHi = [
 
 export function ChatPage() {
   const { language } = usePreferences();
+  const queryClient = useQueryClient();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -43,6 +48,39 @@ export function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [liveSteps, setLiveSteps] = useState<AgentStepEvent[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+
+  const conversationsQuery = useQuery({
+    queryKey: ["agent-conversations"],
+    queryFn: () => apiFetch<Conversation[]>("/agent/conversations"),
+    retry: false,
+  });
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const loadConversation = async (convId: string) => {
+    setError(null);
+    try {
+      const history = await apiFetch<ChatMessage[]>(`/agent/conversations/${convId}/messages`);
+      setConversationId(convId);
+      setMessages(history);
+      const lastAssistant = [...history].reverse().find((m) => m.role === "assistant");
+      setLiveSteps(lastAssistant?.steps || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load conversation history.");
+    }
+  };
+
+  const startNewChat = () => {
+    stopGeneration();
+    setConversationId(null);
+    setMessages([]);
+    setLiveSteps([]);
+    setError(null);
+  };
 
   const stopGeneration = () => {
     abortRef.current?.abort();
@@ -162,6 +200,7 @@ export function ChatPage() {
           }
         }
       }
+      void queryClient.invalidateQueries({ queryKey: ["agent-conversations"] });
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
         setError(err instanceof Error ? err.message : "Could not reach AI companion.");
@@ -193,6 +232,12 @@ export function ChatPage() {
       <PageHeader
         title="Suraksha AI Companion"
         description="Ask about routines, log confirmed medicines, request summaries, or raise a safety alert."
+        actions={
+          <Button variant="outline" size="sm" onClick={startNewChat}>
+            <MessageSquarePlus className="h-4 w-4" />
+            New Chat
+          </Button>
+        }
       />
 
       <SafetyNoticeBanner compact />
@@ -205,8 +250,23 @@ export function ChatPage() {
         />
       )}
 
+      {conversationsQuery.data && conversationsQuery.data.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase text-muted-foreground">Recent Chats:</span>
+          {conversationsQuery.data.slice(0, 5).map((conv) => (
+            <Button
+              key={conv.id}
+              variant={conv.id === conversationId ? "primary" : "outline"}
+              size="sm"
+              onClick={() => void loadConversation(conv.id)}
+            >
+              {conv.title.slice(0, 28)}
+            </Button>
+          ))}
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Main Conversation Column */}
         <Card className="lg:col-span-8 flex flex-col min-h-[540px]">
           <CardHeader className="border-b border-border py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -265,20 +325,9 @@ export function ChatPage() {
                         {msg.content || (isStreaming && msg.role === "assistant" ? "Thinking..." : "")}
                       </p>
 
-                      {/* Generative UI Cards */}
                       {msg.cards &&
-                        msg.cards.map((card, idx) => (
-                          <div key={idx} className="rounded-xl border border-border bg-card p-3 text-foreground">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                              {card.type} · {card.title}
-                            </p>
-                            <pre className="mt-1 text-xs text-muted-foreground whitespace-pre-wrap">
-                              {JSON.stringify(card.data, null, 2)}
-                            </pre>
-                          </div>
-                        ))}
+                        msg.cards.map((card, idx) => <GenerativeCardView key={idx} card={card} />)}
 
-                      {/* Human-in-the-Loop Approval Card */}
                       {msg.approval && (
                         <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 space-y-2">
                           <div className="flex items-center justify-between gap-2">
@@ -341,7 +390,6 @@ export function ChatPage() {
           </CardContent>
         </Card>
 
-        {/* Agent Transparency Panel */}
         <Card className="lg:col-span-4">
           <CardHeader className="border-b border-border py-4">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -373,7 +421,12 @@ export function ChatPage() {
             )}
             <div className="pt-2 border-t border-border text-xs text-muted-foreground flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
-              <span>Voice hands-free mode is available on the Voice Helper tab (<Mic className="inline h-3 w-3" />).</span>
+              <span>
+                Need hands-free speaking?{" "}
+                <Link to="/voice" className="font-semibold text-primary hover:underline">
+                  Open Voice Helper (<Mic className="inline h-3 w-3" />)
+                </Link>
+              </span>
             </div>
           </CardContent>
         </Card>

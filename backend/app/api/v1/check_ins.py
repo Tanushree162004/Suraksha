@@ -65,8 +65,7 @@ def create_check_in(
             severity="medium",
             source="system",
             message=(
-                f"Parent reported feeling unwell during check-in "
-                f"(energy {entry.energy_level}/5)."
+                f"Parent reported feeling unwell during check-in (energy {entry.energy_level}/5)."
             ),
         )
 
