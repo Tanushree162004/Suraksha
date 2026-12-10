@@ -251,6 +251,47 @@ npm test
 
 ---
 
+## ⚖️ Key Technical Decisions, Alternatives Considered & Trade-Offs
+
+| Decision | Alternative Considered | Why Chosen & Trade-Offs |
+| :--- | :--- | :--- |
+| **LangGraph Supervisor + 6 Scoped Agents** | Single monolithic LLM agent with all tools attached | Isolates blast radius (e.g., Companion chat cannot invoke destructive schedule edits), enforces per-domain Pydantic structured outputs, and applies targeted HITL approval gates. *Trade-off*: Slightly more routing code and one extra supervisor hop compared to a single prompt. |
+| **Deterministic Backend Safety Escalation** | Letting the LLM decide when/how to escalate SOS alerts | Guarantees SOS keywords and `unwell` check-ins always persist an alert and compute escalation levels (`1`–`3`) in Python—even if the LLM times out or misclassifies. *Trade-off*: Conservative keyword triggers may occasionally route borderline distress messages to Safety first. |
+| **SSE Streaming over `fetch` (`POST`)** | WebSockets or native `EventSource` (`GET`) | Allows passing `Authorization: Bearer <JWT>` headers cleanly, streams live `step` / `card` / `approval` / `token` events, and supports mid-stream **Stop Generation** via `AbortController` without Render WebSocket complexity. *Trade-off*: Unidirectional per request rather than persistent bidirectional sockets. |
+| **Standalone JWT-Authorized MCP Server (`mcp 2.x`)** | Exposing internal Python functions directly or trusting client `user_id` | Separates tool contracts behind official MCP schemas and validates JWTs + `caregiver_links` ownership inside every tool call. *Trade-off*: Requires passing `auth_token` on each MCP tool invocation. |
+| **Separate Medication Reminder vs. Confirmed Log** | Single boolean flag on `medications` | Preserves clinical/caregiver honesty by recording `reminded` events separately from user-confirmed `confirmed_taken` timestamps in `medication_logs`. *Trade-off*: Requires an extra table join when computing daily adherence. |
+
+---
+
+## ⚠️ Known Limitations
+
+- **External SMS / Email Delivery**: Safety alerts and caregiver notifications are recorded deterministically in PostgreSQL and surfaced in real time in-app; external SMS and SMTP dispatch remain disabled (`not_configured`) until Twilio/SMTP credentials are supplied, and the UI reports this honestly.
+- **Browser Voice Support**: Speech-to-text relies on the browser Web Speech API (`SpeechRecognition`), which works best in Chromium browsers; unsupported browsers automatically fall back to text input and quick-phrase buttons.
+- **Render Free Tier Cold Starts**: Free-tier Render web services sleep after 15 minutes of inactivity, so the first API request after idle time may take ~30–60 seconds to wake.
+- **Non-Clinical Companion Scope**: Suraksha does not provide medical diagnosis, clinically validated fall detection, or guaranteed 24/7 emergency monitoring.
+
+---
+
+## 🤖 How AI Tools Were Used & Examples of AI-Generated Code Fixed
+
+AI coding assistance (Antigravity) was used to scaffold UI components, generate boilerplate schemas/tests, and accelerate iteration, while all system architecture, authorization boundaries, and safety invariants were verified manually with automated tests and live browser inspection.
+
+### Concrete Examples of AI-Generated Code Modified or Fixed
+
+1. **Migrating `mcp` 1.x Scaffolding to Installed `mcp 2.3.0` (`MCPServer`)**:
+   - *What broke*: Initial generated MCP server code used `from mcp.server.fastmcp import FastMCP`, `t.inputSchema`, and assumed `call_tool()` returned a `(blocks, dict)` tuple. Against the installed `mcp 2.3.0` SDK, this raised `ModuleNotFoundError`, `AttributeError` (`Tool` exposes `input_schema`), and test assertion failures (`call_tool()` returns a `CallToolResult` object with `.structured_content`).
+   - *Fix*: Inspected the installed `mcp.server.mcpserver.MCPServer` signature directly and rewrote [`backend/app/mcp/server.py`](backend/app/mcp/server.py), [`backend/app/api/v1/mcp_info.py`](backend/app/api/v1/mcp_info.py), and [`backend/tests/test_mcp.py`](backend/tests/test_mcp.py) to use `MCPServer`, `input_schema`, and `CallToolResult.structured_content`.
+
+2. **Fixing Pydantic `EmailStr` Rejecting `.local` Synthetic Demo Accounts**:
+   - *What broke*: Generated demo seeding used `demo.parent@suraksha.local`, which passed SQLAlchemy insertion but threw `pydantic_core.ValidationError` when serialized through `UserRead` (`email-validator` rejects `.local` as a reserved TLD), caught by `test_demo_login_creates_linked_synthetic_accounts`.
+   - *Fix*: Updated [`backend/app/services/demo_seed.py`](backend/app/services/demo_seed.py) to use RFC-reserved `@example.com` addresses.
+
+3. **Scoping TypeScript `typeRoots` Against Ancestor `node_modules` Leakage**:
+   - *What broke*: Initial `tsc -b` build walked outside the project folder and failed with `TS6053` / `TS2688` errors on missing `vite/client` and ancestor `@types` packages.
+   - *Fix*: Scoped `"typeRoots": ["./node_modules/@types"]` in [`frontend/tsconfig.app.json`](frontend/tsconfig.app.json) and [`frontend/tsconfig.node.json`](frontend/tsconfig.node.json), added [`frontend/src/vite-env.d.ts`](frontend/src/vite-env.d.ts), and installed `@types/node` locally.
+
+---
+
 ## 🌐 Live Links & Documentation
 
 - **Live Frontend**: https://suraksha-ahzj.onrender.com *(instant evaluation via **Try Parent Demo** / **Try Caregiver Demo** on the Sign In page)*
